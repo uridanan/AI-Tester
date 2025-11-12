@@ -1,0 +1,8 @@
+{
+  "model_name": "claude-3-5-sonnet-20241022",
+  "temperature": 0.3,
+  "top_p": 0.95,
+  "top_k": 40,
+  "max_output_tokens": 1024,
+  "response_schema_properties": ["error", "sql_query", "rephrased_question"]
+}

@@ -1,0 +1,39 @@
+{
+    "question": "Show me the installs for Alien, Lamar and Bus Frenzy",
+    "query": "SELECT app_name, SUM(COALESCE(installs, 0)) AS total_installs FROM public.ai_roas WHERE (LOWER(app_name) LIKE '%alien%' OR LOWER(app_name) LIKE '%lamar%' OR LOWER(app_name) LIKE '%bus frenzy%') AND install_date >= CURRENT_DATE - INTERVAL '7 days' GROUP BY app_name;"
+}
+***
+{
+    "question": "What were the installs for the apps Alien, Lamar and Bus Frenzy over the last 7 days?",
+    "query": "SELECT install_date, app_name, SUM(COALESCE(installs, 0)) AS installs FROM public.ai_roas WHERE LOWER(app_name) LIKE '%alien%' OR LOWER(app_name) LIKE '%lamar%' OR LOWER(app_name) LIKE '%bus frenzy%' AND install_date >= CURRENT_DATE - INTERVAL '7 days' GROUP BY install_date, app_name ORDER BY install_date"
+}
+***
+{
+    "question": "What were the installs for the apps Alien, Lamar and Bus Frenzy over the last 7 days?",
+    "query": "SELECT app_name, SUM(COALESCE(installs, 0)) AS installs FROM public.ai_roas WHERE LOWER(app_name) LIKE '%alien%' OR LOWER(app_name) LIKE '%lamar%' OR LOWER(app_name) LIKE '%bus frenzy%' AND install_date >= CURRENT_DATE - INTERVAL '7 days' GROUP BY app_name"
+}
+***
+{
+    "question": "Which 5 lamar campaigns have lost the most scale in terms of installs on Google Play in the last 30 days?",
+    "query": "SELECT campaign_name, SUM(COALESCE(installs, 0)) AS total_installs FROM public.ai_roas WHERE LOWER(app_name) LIKE '%lamar%' AND LOWER(store_name) = 'google-play' AND install_date >= CURRENT_DATE - INTERVAL '30 days' GROUP BY campaign_name ORDER BY total_installs ASC LIMIT 5;"
+}
+***
+{
+    "question": "Looking at Lamar campaigns in Google Play over the past 30 days. Compare the predicted profit 30 days ago with the predicted profit yesterday. List the 5 campaigns where the predicted profit has decreased the most between those 2 dates",
+    "query": "WITH profit_30_days_ago AS (SELECT campaign_name, SUM(COALESCE(predicted_revenue_utd, 0)) - SUM(COALESCE(cost, 0)) AS predicted_profit_30_days_ago FROM public.ai_roas WHERE LOWER(app_name) LIKE '%lamar%' AND LOWER(store_name) = 'google-play' AND install_date = CURRENT_DATE - INTERVAL '30 days' GROUP BY campaign_name), profit_yesterday AS (SELECT campaign_name, SUM(COALESCE(predicted_revenue_utd, 0)) - SUM(COALESCE(cost, 0)) AS predicted_profit_yesterday FROM public.ai_roas WHERE LOWER(app_name) LIKE '%lamar%' AND LOWER(store_name) = 'google-play' AND install_date = CURRENT_DATE - INTERVAL '1 day' GROUP BY campaign_name) SELECT p30.campaign_name,  p30.predicted_profit_30_days_ago, py.predicted_profit_yesterday, (p30.predicted_profit_30_days_ago - py.predicted_profit_yesterday) AS profit_decrease FROM profit_30_days_ago p30 LEFT JOIN profit_yesterday py ON p30.campaign_name = py.campaign_name ORDER BY profit_decrease DESC LIMIT 5;"
+}
+***
+{
+    "question": "What is the revenue utd for the app Glow over the last 7 days?",
+    "query": "SELECT SUM(COALESCE(revenue_utd, 0)) AS total_revenue_utd FROM public.ai_roas WHERE LOWER(app_name) LIKE '%glow%' AND install_date >= CURRENT_DATE - INTERVAL '7 days';"
+}
+***
+{
+    "question": "What was the ROAS D0 for the app Alien the day before yesterday?",
+    "query": "SELECT SUM(COALESCE(revenue_d0, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) * 100 AS roas_d0 FROM public.ai_roas WHERE LOWER(app_name) LIKE '%alien%' AND install_date = CURRENT_DATE - INTERVAL '2 days';"
+}
+***
+{
+    "question": "Which campaigns per store per country are losing the most money in the last 7 days for alien",
+    "query": "SELECT campaign_name, store_name, country_name, SUM(COALESCE(cost, 0)) - SUM(COALESCE(revenue_utd, 0)) AS total_loss FROM public.ai_roas WHERE LOWER(app_name) LIKE '%alien%' AND install_date >= CURRENT_DATE - INTERVAL '7 days' GROUP BY campaign_name, store_name, country_name ORDER BY total_loss DESC LIMIT 5;"
+}

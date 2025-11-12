@@ -1,0 +1,13 @@
+oauth2client
+gspread
+gspread-dataframe
+pandas
+psycopg2-binary
+python-dotenv
+sqlalchemy
+sqlalchemy-redshift
+selenium
+google-generativeai
+google
+openai
+anthropic

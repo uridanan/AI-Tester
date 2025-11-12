@@ -1,0 +1,5 @@
+{
+  "error":  "null",
+  "rephrased_question":  "What is the revenue UTD for the app Glow over the last 7 days?",
+  "sql_query":  "SELECT SUM(COALESCE(revenue_utd, 0)) AS revenue_utd FROM public.ai_roas WHERE LOWER(app_name) LIKE '%glow%' AND install_date >= CURRENT_DATE - INTERVAL '7 days'"
+}

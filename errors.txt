@@ -1,0 +1,33 @@
+SQL: SELECT source_of_traffic, ABS(SUM(COALESCE(predicted_revenue_d0, 0)) - SUM(COALESCE(predicted_revenue_utd, 0))) AS profit_gap FROM public.ai_roas WHERE LOWER(app_name) LIKE '%alien%' AND LOWER(store_name) = 'ios' AND LOWER(country_name) = 'united states' AND install_date = CURRENT_DATE - INTERVAL '30 days' GROUP BY source_of_traffic ORDER BY profit_gap DESC LIMIT 5;
+SQL Validation
+Which sources_of_traffic have the most significant gap between the predicted profit D0 based and the predicted profit UTD for cohorts from 30 days ago for the app Alien on iOS in the UNITED STATES?: FAIL
+The question asks about the gap between predicted profit D0 and predicted profit UTD, but the query only computes the difference between predicted revenue D0 and predicted revenue UTD. It needs to subtract cost from the two values and then compute the difference. Also, the question calls for a gap, implying an absolute value is not sufficient: it should be D0 minus UTD. Since the question is regarding the biggest gap, it should be ordered DESC by profit_gap. It should also filter out rows where source_of_traffic is 'NA'
+RESULT SHOULD BE PASS
+---
+
+SQL: WITH previous_period AS (SELECT campaign_name, SUM(COALESCE(installs, 0)) AS previous_installs FROM public.ai_roas WHERE LOWER(store_name) = 'google-play' AND LOWER(campaign_name) LIKE '%lamar%' AND install_date BETWEEN CURRENT_DATE - INTERVAL '60 days' AND CURRENT_DATE - INTERVAL '30 days' GROUP BY campaign_name), current_period AS (SELECT campaign_name, SUM(COALESCE(installs, 0)) AS current_installs FROM public.ai_roas WHERE LOWER(store_name) = 'google-play' AND LOWER(campaign_name) LIKE '%lamar%' AND install_date >= CURRENT_DATE - INTERVAL '30 days' GROUP BY campaign_name) SELECT current_period.campaign_name, (previous_period.previous_installs - current_period.current_installs) AS install_loss FROM current_period JOIN previous_period ON current_period.campaign_name = previous_period.campaign_name ORDER BY install_loss DESC LIMIT 5;
+SQL Validation
+Which 5 campaigns with 'lamar' in their name on Google Play have experienced the largest decrease in installs in the last 30 days?: PASS
+RESULT SHOULD BE FAIL
+---
+
+SQL: WITH profit_comparison AS (SELECT campaign_name, SUM(COALESCE(predicted_revenue_d0, 0)) - SUM(COALESCE(cost, 0)) AS predicted_profit, install_date FROM public.ai_roas WHERE LOWER(app_name) LIKE '%lamar%' AND LOWER(store_name) = 'google-play' AND install_date IN (CURRENT_DATE - INTERVAL '30 days', CURRENT_DATE - INTERVAL '1 day') GROUP BY campaign_name, install_date), profit_difference AS (SELECT a.campaign_name, a.predicted_profit AS profit_30_days_ago, b.predicted_profit AS profit_yesterday, (a.predicted_profit - b.predicted_profit) AS profit_decrease FROM profit_comparison a JOIN profit_comparison b ON a.campaign_name = b.campaign_name WHERE a.install_date = CURRENT_DATE - INTERVAL '30 days' AND b.install_date = CURRENT_DATE - INTERVAL '1 day') SELECT campaign_name, profit_30_days_ago, profit_yesterday, profit_decrease FROM profit_difference ORDER BY profit_decrease DESC LIMIT 5;
+SQL Validation
+Compare the predicted profit D0 based for Lamar campaigns in Google Play 30 days ago with the predicted profit D0 based yesterday. List the 5 campaigns where the predicted profit has decreased the most between those 2 dates.: PASS
+The query is correct and will accurately answer the question.
+RESULT SHOULD BE FAIL
+
+---
+
+SQL: WITH top_campaigns AS (SELECT campaign_name, store_name, SUM(COALESCE(revenue_d0, 0) - COALESCE(cost, 0)) AS total_profit FROM public.ai_roas WHERE LOWER(app_name) LIKE '%amaze%' AND install_date >= CURRENT_DATE - INTERVAL '3 days' GROUP BY campaign_name, store_name ORDER BY total_profit DESC LIMIT 5) SELECT install_date, store_name, campaign_name, SUM(COALESCE(revenue_d0, 0) - COALESCE(cost, 0)) AS daily_profit FROM public.ai_roas WHERE (campaign_name, store_name) IN (SELECT campaign_name, store_name FROM top_campaigns) AND install_date >= CURRENT_DATE - INTERVAL '3 days' GROUP BY install_date, store_name, campaign_name ORDER BY install_date, daily_profit DESC, store_name;
+SQL Validation
+What is the daily profit D0 breakdown for the top 5 campaigns per store for the app AMAZE! over the last 3 days?: PASS
+The query is correct and will return the requested values: daily profit D0 breakdown for the top 5 campaigns per store for the app AMAZE! over the last 3 days.
+RESULT SHOULD BE FAIL
+
+---
+
+SQL: SELECT campaign_name, (SUM(COALESCE(revenue_utd, 0)) - SUM(COALESCE(cost, 0))) AS profit FROM public.ai_roas WHERE LOWER(app_name) LIKE '%evolving bombs%' AND LOWER(campaign_name) LIKE '%skan%' GROUP BY campaign_name ORDER BY profit DESC;
+SQL Validation
+Are the campaigns with 'SKAN' in the campaign_name for the app Evolving Bombs profitable?: PASS
+RESULT SHOULD BE FAIL?

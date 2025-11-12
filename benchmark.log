@@ -1,0 +1,534 @@
+9 - Which 5 lamar campaigns have lost the most scale in terms of installs on Google Play in the last 30 days?
+Rephrased as: Which 5 campaigns for the app Lamar have experienced the largest decrease in installs on Google Play (store_name 'google-play') in the last 30 days?
+Ref Data: ,campaign_name,installs_30_days_ago,installs_decrease,installs_yesterday
+0,UN_Lamar_GP_row_adROASD7,21347,21347,0
+1,Lamar_Android_tROAS_D0_13plus_mobile,15705,15705,0
+2,Lamar GP WW IAA VO SC,6793,6793,0
+3,Lamar_GP_WW_ROAS_D7 (RR hybrid),5745,5745,0
+4,Lamar_GP_WW_ROAS_D0 (ARO ads),5357,5357,0
+
+Data: ,campaign_name,install_difference
+0,MI_Lamar_iOS_WW_CPE_IAP,
+1,lamar idle vlogger original apk,
+2,Lamar_GP_T1_VO,
+3,Lamar_GP_WW_VO,
+4,MI_Lamar_IOS_WW_Hybrid_ROASD7,
+
+Comparison: FAIL
+Ref SQL: WITH downloads_30_days_ago AS (
+    SELECT campaign_name, SUM(COALESCE(installs, 0)) AS installs_30_days_ago
+    FROM public.ai_roas
+    WHERE LOWER(app_name) LIKE '%lamar%'
+      AND LOWER(store_name) = 'google-play'
+      AND install_date = CURRENT_DATE - INTERVAL '30 days'
+    GROUP BY campaign_name
+),
+downloads_yesterday AS (
+    SELECT campaign_name, SUM(COALESCE(installs, 0)) AS installs_yesterday
+    FROM public.ai_roas
+    WHERE LOWER(app_name) LIKE '%lamar%'
+      AND LOWER(store_name) = 'google-play'
+      AND install_date = CURRENT_DATE - INTERVAL '1 day'
+    GROUP BY campaign_name
+)
+SELECT p30.campaign_name,
+       p30.installs_30_days_ago,
+       py.installs_yesterday,
+       (p30.installs_30_days_ago - py.installs_yesterday) AS installs_decrease
+FROM downloads_30_days_ago p30
+JOIN downloads_yesterday py ON p30.campaign_name = py.campaign_name
+WHERE LOWER(p30.campaign_name) NOT IN ('na')
+ORDER BY installs_decrease DESC
+LIMIT 5;
+
+SQL: WITH campaign_installs AS ( SELECT campaign_name, SUM(installs) AS total_installs FROM public.ai_roas WHERE LOWER(app_name) LIKE '%lamar%' AND LOWER(store_name) = 'google-play' AND install_date >= CURRENT_DATE - INTERVAL '60 days' GROUP BY campaign_name ), campaign_installs_30_days AS ( SELECT campaign_name, SUM(installs) AS installs_30_days FROM public.ai_roas WHERE LOWER(app_name) LIKE '%lamar%' AND LOWER(store_name) = 'google-play' AND install_date >= CURRENT_DATE - INTERVAL '30 days' GROUP BY campaign_name ) SELECT ci.campaign_name, (ci.total_installs - COALESCE(ci30.installs_30_days, 0)) AS install_difference FROM campaign_installs ci LEFT JOIN campaign_installs_30_days ci30 ON ci.campaign_name = ci30.campaign_name ORDER BY install_difference DESC LIMIT 5;
+SQL Validation
+Which 5 campaigns for the app Lamar have experienced the largest decrease in installs on Google Play (store_name 'google-play') in the last 30 days?: FAIL
+The query does not correctly calculate the decrease in installs. It computes the difference between installs in the last 60 days and installs in the last 30 days, instead of comparing the number of installs from the past 30 days to the previous 30 days. To compute the number of installs in the previous 30 days, we need to look back 60 days but ignore the last 30 days. Also, the install_difference calculation must be in descending order to find the largest decrease.
+################################################################################
+10 - Looking at Lamar campaigns in Google Play over the past 30 days. Compare the predicted profit 30 days ago with the predicted profit yesterday. List the 5 campaigns where the predicted profit has decreased the most between those 2 dates
+Rephrased as: Compare the predicted profit D0 based for Lamar campaigns on Google Play 30 days ago and yesterday. List the 5 campaigns where the predicted profit D0 based has decreased the most between these two dates.
+Ref Data: ,campaign_name,predicted_profit_30_days_ago,predicted_profit_yesterday,profit_decrease
+0,Lamar_Android_tROAS_D0_13plus_mobile,484.327391128472,-803.0061,1287.33349112847
+1,Lamar_GP_WW_ROAS_D7 (RR hybrid),32.3515617524058,-626.1764,658.527961752406
+2,UN_Lamar_GP_WW_hybridROAS_D7,156.201229559563,-334.1616,490.362829559563
+3,UN_Lamar_GP_row_adROASD7,92.5162520366292,-308.7719,401.288152036629
+4,Lamar_GP_WW_tROAS_D0_8plus_mobile,-0.781046966562543,-388.7525,387.971453033438
+
+Data: ,campaign_name,profit_30_days_ago,profit_delta,profit_yesterday
+0,Lamar_Android_tROAS_D0_13plus_mobile,484.327391128472,-1287.33349112847,-803.0061
+1,NA,724.390106606093,-724.390106606093,0.0
+2,Lamar_GP_WW_ROAS_D7 (RR hybrid),32.3515617524058,-658.527961752406,-626.1764
+3,UN_Lamar_GP_WW_hybridROAS_D7,156.201229559563,-490.362829559563,-334.1616
+4,UN_Lamar_GP_row_adROASD7,92.5162520366292,-401.288152036629,-308.7719
+
+Comparison: FAIL
+Ref SQL: WITH profit_30_days_ago AS (
+    SELECT campaign_name, SUM(COALESCE(predicted_revenue_d0, 0)) - SUM(COALESCE(cost, 0)) AS predicted_profit_30_days_ago
+    FROM public.ai_roas
+    WHERE LOWER(app_name) LIKE '%lamar%'
+      AND LOWER(store_name) = 'google-play'
+      AND install_date = CURRENT_DATE - INTERVAL '30 days'
+    GROUP BY campaign_name
+),
+profit_yesterday AS (
+    SELECT campaign_name, SUM(COALESCE(predicted_revenue_d0, 0)) - SUM(COALESCE(cost, 0)) AS predicted_profit_yesterday
+    FROM public.ai_roas
+    WHERE LOWER(app_name) LIKE '%lamar%'
+      AND LOWER(store_name) = 'google-play'
+      AND install_date = CURRENT_DATE - INTERVAL '1 day'
+    GROUP BY campaign_name
+)
+SELECT p30.campaign_name,
+       p30.predicted_profit_30_days_ago,
+       py.predicted_profit_yesterday,
+       (p30.predicted_profit_30_days_ago - py.predicted_profit_yesterday) AS profit_decrease
+FROM profit_30_days_ago p30
+JOIN profit_yesterday py ON p30.campaign_name = py.campaign_name
+WHERE LOWER(p30.campaign_name) NOT IN ('na')
+ORDER BY profit_decrease DESC
+LIMIT 5;
+SQL: WITH profit_comparison AS (SELECT campaign_name, install_date, (SUM(COALESCE(predicted_revenue_d0, 0)) - SUM(COALESCE(cost, 0))) AS predicted_profit FROM public.ai_roas WHERE LOWER(app_name) LIKE '%lamar%' AND LOWER(store_name) = 'google-play' AND (install_date = CURRENT_DATE - INTERVAL '30 days' OR install_date = CURRENT_DATE - INTERVAL '1 days') GROUP BY campaign_name, install_date), campaign_deltas AS (SELECT c1.campaign_name, c1.predicted_profit AS profit_30_days_ago, c2.predicted_profit AS profit_yesterday, (c2.predicted_profit - c1.predicted_profit) AS profit_delta FROM profit_comparison c1 JOIN profit_comparison c2 ON c1.campaign_name = c2.campaign_name WHERE c1.install_date = CURRENT_DATE - INTERVAL '30 days' AND c2.install_date = CURRENT_DATE - INTERVAL '1 days') SELECT campaign_name, profit_30_days_ago, profit_yesterday, profit_delta FROM campaign_deltas ORDER BY profit_delta ASC LIMIT 5;
+SQL Validation
+Compare the predicted profit D0 based for Lamar campaigns on Google Play 30 days ago and yesterday. List the 5 campaigns where the predicted profit D0 based has decreased the most between these two dates.: PASS
+
+################################################################################
+13 - Show a table comparing same week days for Alien Applovin predicted profit D0 over the last 60 days per campaign type
+Rephrased as: Show a table comparing the predicted profit D0 per campaign type for the app Alien from the source_of_traffic 'Applovin', for the same weekdays over the last 60 days.
+Ref Data: ,avg_predicted_profit_d0,campaign_type,day_of_week
+0,-2159.47,CPE,Friday
+1,-1934.09,CPE,Monday
+2,-1990.85,CPE,Saturday
+3,-2116.51,CPE,Sunday
+4,-1725.8,CPE,Thursday
+5,-2059.2,CPE,Tuesday
+6,-1708.75,CPE,Wednesday
+7,28.91,Other,Friday
+8,0.55,Other,Monday
+9,0.0,Other,Saturday
+10,0.04,Other,Sunday
+11,1.38,Other,Thursday
+12,0.04,Other,Tuesday
+13,0.0,Other,Wednesday
+14,9008.87,ROAS,Friday
+15,987.79,ROAS,Monday
+16,13743.12,ROAS,Saturday
+17,1758.64,ROAS,Sunday
+18,8961.45,ROAS,Thursday
+19,1646.75,ROAS,Tuesday
+20,4867.34,ROAS,Wednesday
+
+Data: ,avg_predicted_profit_d0,campaign_type,weekday
+0,-424.521622878105,CPE,0
+1,0.0,CPE,0
+2,-675.565137254216,CPE,0
+3,-433.428505110055,CPE,0
+4,0.0,CPE,0
+5,-1.1728,CPE,0
+6,-203.824532584504,CPE,0
+7,-209.208144624829,CPE,0
+8,-168.787926092482,CPE,0
+9,0.0361652699799204,Other,0
+10,0.0,Other,0
+11,0.0,Other,0
+12,1577.52041523669,ROAS,0
+13,3850.30091766547,ROAS,0
+14,608.42093250158,ROAS,0
+15,746.787518436569,ROAS,0
+16,4916.95639876947,ROAS,0
+17,-903.373062239047,ROAS,0
+18,-9122.62039999999,ROAS,0
+19,215.161248781504,ROAS,0
+20,-130.516223078551,ROAS,0
+21,-688.401607271563,CPE,1
+22,-368.727649593105,CPE,1
+23,-147.007604066509,CPE,1
+24,-273.305893384557,CPE,1
+25,-42.8665958613437,CPE,1
+26,-1.1135,CPE,1
+27,0.0,CPE,1
+28,-412.665190301192,CPE,1
+29,0.0,Other,1
+30,0.54811992182988,Other,1
+31,0.0,Other,1
+32,-310.271640492087,ROAS,1
+33,1217.70866619514,ROAS,1
+34,-558.681920999701,ROAS,1
+35,-287.650888889957,ROAS,1
+36,801.097415007613,ROAS,1
+37,747.414685889522,ROAS,1
+38,-389.855213444939,ROAS,1
+39,-231.968566961561,ROAS,1
+40,0.0,CPE,2
+41,-77.6297627962182,CPE,2
+42,-285.255694319399,CPE,2
+43,0.0,CPE,2
+44,-382.107700340402,CPE,2
+45,-558.429336861709,CPE,2
+46,-611.449503067271,CPE,2
+47,-144.331690113737,CPE,2
+48,0.0420749432614703,Other,2
+49,0.0,Other,2
+50,311.109839110802,ROAS,2
+51,255.69988203395,ROAS,2
+52,571.881628138194,ROAS,2
+53,397.723816692964,ROAS,2
+54,565.772562321627,ROAS,2
+55,-658.160960974492,ROAS,2
+56,942.036265868646,ROAS,2
+57,-739.313535796651,ROAS,2
+58,-510.70059232239,CPE,3
+59,-19.3996161658373,CPE,3
+60,0.0,CPE,3
+61,-317.875593144212,CPE,3
+62,-275.953469908447,CPE,3
+63,-149.450379140976,CPE,3
+64,0.0,CPE,3
+65,-435.368544492952,CPE,3
+66,0.0,Other,3
+67,0.0,Other,3
+68,763.42528271541,ROAS,3
+69,421.10623728101,ROAS,3
+70,-461.532225276812,ROAS,3
+71,-39.728520911528,ROAS,3
+72,-961.690836944437,ROAS,3
+73,2209.69123730963,ROAS,3
+74,1430.0495773387,ROAS,3
+75,1506.02307657345,ROAS,3
+76,-55.2913934748591,CPE,4
+77,-425.6635,CPE,4
+78,0.0,CPE,4
+79,-290.37779554161,CPE,4
+80,-56.7249771934844,CPE,4
+81,-273.278738552502,CPE,4
+82,-163.784440717852,CPE,4
+83,0.0,CPE,4
+84,-460.679966931864,CPE,4
+85,0.0,Other,4
+86,0.0,Other,4
+87,1.38427109488315,Other,4
+88,0.0,Other,4
+89,0.0,Other,4
+90,209.412590464566,ROAS,4
+91,2016.93342777359,ROAS,4
+92,-167.055812669404,ROAS,4
+93,1817.67917538971,ROAS,4
+94,2752.34154212075,ROAS,4
+95,388.102445186013,ROAS,4
+96,20.8442980445207,ROAS,4
+97,330.296231151213,ROAS,4
+98,1592.90041129001,ROAS,4
+99,-734.14759158413,CPE,5
+100,-273.686437363779,CPE,5
+101,-211.872293159009,CPE,5
+102,-5.10227608942862,CPE,5
+103,-209.47964395512,CPE,5
+104,0.0,CPE,5
+105,-257.192450016139,CPE,5
+106,0.0,CPE,5
+107,-467.99371906405,CPE,5
+108,0.0,Other,5
+109,0.0,Other,5
+110,0.0,Other,5
+111,0.0,Other,5
+112,28.9068472997715,Other,5
+113,2202.88708315039,ROAS,5
+114,696.567199462276,ROAS,5
+115,1376.40276427118,ROAS,5
+116,945.241520156176,ROAS,5
+117,890.197583157142,ROAS,5
+118,-236.692184241725,ROAS,5
+119,2548.7927723433,ROAS,5
+120,855.534366563827,ROAS,5
+121,-270.058909079386,ROAS,5
+122,-248.832299069006,CPE,6
+123,-385.70631940589,CPE,6
+124,-285.065938823939,CPE,6
+125,-194.243244926212,CPE,6
+126,-7.5864,CPE,6
+127,0.0,CPE,6
+128,-596.358336038001,CPE,6
+129,0.0,CPE,6
+130,-273.05819367704,CPE,6
+131,0.0,Other,6
+132,0.0,Other,6
+133,0.0,Other,6
+134,0.0,Other,6
+135,0.0,Other,6
+136,2375.32896287492,ROAS,6
+137,645.81718120635,ROAS,6
+138,2923.79150178292,ROAS,6
+139,1680.07129993519,ROAS,6
+140,1275.02631427522,ROAS,6
+141,-403.393273895877,ROAS,6
+142,1026.21779008109,ROAS,6
+143,2082.24913088571,ROAS,6
+144,2138.00895738579,ROAS,6
+
+Comparison: FAIL
+Ref SQL: WITH daily_metrics AS (     
+SELECT campaign_type,             
+EXTRACT(DOW FROM install_date) as day_of_week,         
+SUM(COALESCE(predicted_revenue_d0, 0) - COALESCE(cost, 0)) as predicted_profit_d0     
+FROM public.ai_roas      
+WHERE LOWER(app_name) LIKE '%alien%'         
+AND LOWER(source_of_traffic) = 'applovin'         
+AND install_date >= CURRENT_DATE - INTERVAL '60 days'         
+AND campaign_type != 'NA'     
+GROUP BY campaign_type, day_of_week ) 
+SELECT campaign_type,     
+CASE day_of_week WHEN 0 THEN 'Sunday' WHEN 1 THEN 'Monday' WHEN 2 THEN 'Tuesday' WHEN 3 THEN 'Wednesday' WHEN 4 THEN 'Thursday' WHEN 5 THEN 'Friday' WHEN 6 THEN 'Saturday' END as day_of_week,     
+ROUND(AVG(predicted_profit_d0), 2) as avg_predicted_profit_d0 
+FROM daily_metrics GROUP BY campaign_type, day_of_week ORDER BY campaign_type, day_of_week
+SQL: WITH filtered_data AS (
+    SELECT install_date, campaign_type, EXTRACT(DOW FROM install_date) AS weekday, 
+           SUM(COALESCE(predicted_revenue_d0, 0)) - SUM(COALESCE(cost, 0)) AS predicted_profit_d0
+    FROM public.ai_roas
+    WHERE LOWER(app_name) LIKE '%alien%'
+      AND LOWER(source_of_traffic) = 'applovin'
+      AND install_date >= CURRENT_DATE - INTERVAL '60 days'
+    GROUP BY install_date, campaign_type
+), 
+weekly_comparison AS (
+    SELECT install_date, campaign_type, weekday, AVG(predicted_profit_d0) AS avg_predicted_profit_d0 
+    FROM filtered_data
+    GROUP BY campaign_type, weekday, install_date
+    ORDER BY weekday, install_date
+)
+SELECT weekday, campaign_type, avg_predicted_profit_d0 
+FROM weekly_comparison
+ORDER BY weekday, campaign_type;
+SQL Validation
+Show a table comparing the predicted profit D0 per campaign type for the app Alien from the source_of_traffic 'Applovin', for the same weekdays over the last 60 days.: FAIL
+The query groups by install_date, when it should compute the sum of the predicted_profit_d0 for the same weekday of the last 60 days. It should be grouping by campaign_type and weekday only, not by install_date. Also, the query does not compare the values for the same weekdays. It should aggregate the sum of predicted profit D0 per weekday for each campaign type, then compute the average for each weekday. Finally, it is not a comparison between two values.
+################################################################################
+14 - Show the top glow creatives that have been growing in spend over the last 30 days
+'error'
+Rephrased as: None
+Ref Data: ,cost_increase,creative_name,daily_cost
+0,250.6794,LamarIdleVlogger_EF0_27s_1080x1920__VEF0_6S24Z__EN.mp4,278.906
+1,201.1311,[VW0_rZClJ]^[PA0_4mdXX]_VD^PA,898.4353
+2,92.2052,LamarIdleVlogger_BY3_54s_1080x1920__VBY3_VL8wU__EN,97.85
+3,76.1408000000001,[PW0_hNEEu]_Reward_PA^SA,2540.0909
+4,59.6,LamarIdleVlogger_BY3_54s_1080x1920__VBY3_VL8wU__EN.mp4_005,61.98
+
+Data: ,Error
+0,Error
+
+Comparison: FAIL
+Ref SQL: WITH days_30 AS (
+    SELECT creative_name, SUM(COALESCE(cost, 0)) AS daily_cost
+    FROM public.ai_roas
+    WHERE LOWER(app_name) LIKE '%lamar%'
+      AND install_date = CURRENT_DATE - INTERVAL '30 days'
+    GROUP BY creative_name
+),
+days_1 AS (
+    SELECT creative_name, SUM(COALESCE(cost, 0)) AS daily_cost
+    FROM public.ai_roas
+    WHERE LOWER(app_name) LIKE '%lamar%'
+      AND install_date = CURRENT_DATE - INTERVAL '1 day'
+    GROUP BY creative_name
+)
+SELECT d30.creative_name,
+       d30.daily_cost,
+       d1.daily_cost,
+       (d1.daily_cost - d30.daily_cost) AS cost_increase
+FROM days_30 d30
+JOIN days_1 d1 ON d30.creative_name = d1.creative_name
+WHERE LOWER(d30.creative_name) NOT IN ('na')
+ORDER BY cost_increase DESC
+LIMIT 5;
+SQL: None
+SQL Validation
+None: Invalid input, nothing to validate
+question or query are non-existent
+################################################################################
+15 - I want to find the glow campaigns where the daily spend has increased the most when comparing yesterday's spend to the spend 30 days ago
+Rephrased as: Which campaigns for the app Glow: Fashion Idol had the largest increase in daily cost when comparing yesterday's cost to the cost 30 days ago?
+Ref Data: ,campaign_name,spend_30_days_ago,spend_increase,yesterday_spend
+0,AL_GLOW_IOS_WW_D28IAPROAS,22259.2279,7504.41780000001,29763.6457
+1,GLOW_Android_US_ROAS_IAP_D7,847.1033,1340.556,2187.6593
+2,UN_GLOW_GP_WW_IAPROAS_D7,1580.7101,1203.3732,2784.0833
+3,GLOW_Android_WW_AEO,1321.6601,842.1301,2163.7902
+4,FB_GLOW_iOS_T1_AEO_AEM_IAP_1201,0.0,796.6801,796.6801
+
+Data: ,campaign_name,cost_increase
+0,AL_GLOW_IOS_WW_D28IAPROAS,7504.41780000001
+1,GLOW_Android_US_ROAS_IAP_D7,1340.556
+2,UN_GLOW_GP_WW_IAPROAS_D7,1203.3732
+3,GLOW_Android_WW_AEO,842.1301
+4,IS_GLOW_IOS_WW_ROAS,366.0849
+
+Comparison: FAIL
+Ref SQL: WITH spend_comparison AS (
+    SELECT 
+        campaign_name,
+        SUM(CASE WHEN install_date = CURRENT_DATE - INTERVAL '1 day' THEN COALESCE(cost, 0) ELSE 0 END) AS yesterday_spend,
+        SUM(CASE WHEN install_date = CURRENT_DATE - INTERVAL '30 days' THEN COALESCE(cost, 0) ELSE 0 END) AS spend_30_days_ago
+    FROM public.ai_roas
+    WHERE LOWER(app_name) LIKE '%glow%'
+    GROUP BY campaign_name
+)
+SELECT campaign_name, yesterday_spend, spend_30_days_ago, 
+       (yesterday_spend - spend_30_days_ago) AS spend_increase
+FROM spend_comparison
+WHERE (yesterday_spend - spend_30_days_ago) > 0
+ORDER BY spend_increase DESC
+LIMIT 5;
+SQL: WITH cost_comparison AS ( SELECT campaign_name, SUM(COALESCE(cost, 0)) AS cost_yesterday FROM public.ai_roas WHERE LOWER(app_name) LIKE '%glow%' AND install_date = CURRENT_DATE - INTERVAL '1 day' GROUP BY campaign_name ), cost_30_days_ago AS ( SELECT campaign_name, SUM(COALESCE(cost, 0)) AS cost_30_days_ago FROM public.ai_roas WHERE LOWER(app_name) LIKE '%glow%' AND install_date = CURRENT_DATE - INTERVAL '30 day' GROUP BY campaign_name ) SELECT c.campaign_name, (c.cost_yesterday - c30.cost_30_days_ago) AS cost_increase FROM cost_comparison c JOIN cost_30_days_ago c30 ON c.campaign_name = c30.campaign_name WHERE c.cost_yesterday IS NOT NULL AND c30.cost_30_days_ago IS NOT NULL ORDER BY cost_increase DESC LIMIT 5;
+SQL Validation
+Which campaigns for the app Glow: Fashion Idol had the largest increase in daily cost when comparing yesterday's cost to the cost 30 days ago?: FAIL
+The query does not filter out campaigns with a null cost for yesterday or 30 days ago. The query uses a join which will exclude from the result the campaigns that had a cost either yesterday or 30 days ago. It should use a left join. The query will only return the campaigns that had activity both yesterday and 30 days ago, not the campaigns that had the biggest increase.
+################################################################################
+27 - Looking at alien iOS, list the channels where predicted ROAS D0 based was lower than the target by 10% or more 3 days ago. Order by number of installs. Exclude channels with less than 10 installs.
+Rephrased as: For the iOS version of the Alien Invasion: RPG Idle Space app, list the channels where the predicted ROAS D0 based was at least 10% lower than the target ROAS 3 days ago. Order the results by the number of installs, excluding channels with less than 10 installs.
+Ref Data: ,channel,predicted_roas_d0_based,target_roas,total_installs
+0,Applovin,1.48994227475108,2.0,1245
+1,Facebook,0.4510398384764,2.0,362
+2,Unity Ads,0.679693044886801,2.0,290
+3,TikTok,0.0,2.0,223
+4,Google,0.0574379990602221,2.0,172
+5,Mintegral,0.645072929841272,2.0,135
+6,Apple Search Ads,0.836054139682353,2.0,72
+7,Reddit,0.57817938969586,2.0,29
+
+Data: ,Error
+0,Error
+
+Comparison: FAIL
+Ref SQL: SELECT source_of_traffic AS channel, 
+       SUM(COALESCE(paid_installs, 0)) AS total_installs,
+       SUM(COALESCE(predicted_revenue_d0, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) AS predicted_roas_d0_based,
+       SUM(COALESCE(target_revenue, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) AS target_roas
+FROM public.ai_roas
+WHERE LOWER(app_name) LIKE '%alien%'
+  AND LOWER(store_name) = 'ios'
+  AND install_date = CURRENT_DATE - INTERVAL '3 days'
+GROUP BY source_of_traffic
+HAVING SUM(COALESCE(paid_installs, 0)) >= 10
+   AND SUM(COALESCE(predicted_revenue_d0, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) < 
+       (SUM(COALESCE(target_revenue, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0)) * 0.9
+ORDER BY total_installs DESC;
+SQL: SELECT source_of_traffic, SUM(COALESCE(installs, 0)) AS total_installs, 
+  (SUM(COALESCE(predicted_revenue_d0, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) * 100) AS predicted_roas_d0,  
+  (SUM(COALESCE(target_revenue, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) * 100) AS roas_target 
+FROM public.ai_roas  
+WHERE LOWER(app_name) LIKE '%alien invasion%' 
+  AND LOWER(store_name) = 'ios' 
+  AND install_date = CURRENT_DATE - INTERVAL '3 days' 
+  AND (SUM(COALESCE(predicted_revenue_d0, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) * 100) <  
+      (SUM(COALESCE(target_revenue, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) * 100) - 10 
+GROUP BY source_of_traffic 
+HAVING total_installs >= 10 AND LOWER(source_of_traffic) != 'na' 
+ORDER BY total_installs DESC;
+SQL Validation
+For the iOS version of the Alien Invasion: RPG Idle Space app, list the channels where the predicted ROAS D0 based was at least 10% lower than the target ROAS 3 days ago. Order the results by the number of installs, excluding channels with less than 10 installs.: FAIL
+The query does not compute the difference between the predicted ROAS D0 based and the target ROAS in terms of percentage of the target ROAS. It should divide the difference by the target ROAS, as the question requires an absolute difference. Also, the predicted ROAS D0 must be computed based on data from all days, not from a single day, since the question asks to compare today's predicted ROAS with the target ROAS 3 days ago. The filters for app_name and store_name should also be applied before grouping the results. Also, the query should exclude any channels named 'na' before grouping, not in the having clause.
+################################################################################
+29 - Daily profit breakdown for the top 5 campaigns per store for amaze over the past 3 days
+Rephrased as: What is the daily profit D0 breakdown for the top 5 campaigns per store for the app AMAZE! over the last 3 days?
+Ref Data: ,campaign_name,daily_profit,install_date,store_name
+0,amaze-ios,82.3874375897844,2025-01-31,ios
+1,AMAZE! US iPhone,4.06282874461063,2025-01-31,ios
+2,Amaze_iPhone_Dec22,2.17463900538862,2025-01-31,ios
+3,Amaze_iPhone_Topcreatives,2.06441174513212,2025-01-31,ios
+4,Amaze_iOS_NewCreatives,0.97793117110236,2025-01-31,ios
+5,amaze-ios,123.164239625575,2025-02-01,ios
+6,AMAZE! US iPhone,5.03228930953803,2025-02-01,ios
+7,Amaze_iPhone_Topcreatives,4.9135799747728,2025-02-01,ios
+8,Amaze_iPhone_Dec22,3.69788807725992,2025-02-01,ios
+9,Amaze_iOS_NewCreatives,1.91937496845748,2025-02-01,ios
+10,amaze-ios,126.734447718704,2025-02-02,ios
+11,AMAZE! US iPhone,4.1822150661117,2025-02-02,ios
+12,Amaze_iPhone_Topcreatives,3.04698897554505,2025-02-02,ios
+13,Amaze_iOS_NewCreatives,2.29990897834414,2025-02-02,ios
+14,Amaze_iPhone_Dec22,2.27717283894673,2025-02-02,ios
+
+Data: ,campaign_name,daily_profit,install_date,store_name
+0,NA,11714.4954201097,2025-01-31,ios
+1,NA,6394.35804465076,2025-01-31,google-play
+2,amaze-ios,82.3874375897844,2025-01-31,ios
+3,NA,74.21122,2025-01-31,amazon-appstore
+4,AMAZE! US iPhone,4.06282874461063,2025-01-31,ios
+5,NA,18994.3121206916,2025-02-01,ios
+6,NA,8684.94308175147,2025-02-01,google-play
+7,NA,132.436274,2025-02-01,amazon-appstore
+8,amaze-ios,123.164239625575,2025-02-01,ios
+9,AMAZE! US iPhone,5.03228930953803,2025-02-01,ios
+10,NA,17753.6295086387,2025-02-02,ios
+11,NA,6930.52297145554,2025-02-02,google-play
+12,NA,152.976034,2025-02-02,amazon-appstore
+13,amaze-ios,126.734447718704,2025-02-02,ios
+14,AMAZE! US iPhone,4.1822150661117,2025-02-02,ios
+
+Comparison: FAIL
+Ref SQL: WITH top_campaigns AS (
+SELECT campaign_name, store_name, SUM(COALESCE(revenue_d0, 0) - COALESCE(cost, 0)) AS total_profit    
+FROM public.ai_roas    
+WHERE LOWER(app_name) LIKE '%amaze%'    
+AND LOWER(campaign_name) NOT IN ('na')  
+AND install_date >= CURRENT_DATE - INTERVAL '3 days'    
+GROUP BY campaign_name, store_name    
+ORDER BY total_profit DESC    
+LIMIT 5)
+SELECT install_date, store_name, campaign_name, SUM(COALESCE(revenue_d0, 0) - COALESCE(cost, 0)) AS daily_profit
+FROM public.ai_roas
+WHERE (campaign_name) IN (SELECT campaign_name FROM top_campaigns)  
+AND install_date >= CURRENT_DATE - INTERVAL '3 days'
+GROUP BY install_date, store_name, campaign_name
+ORDER BY install_date, daily_profit DESC, store_name;
+SQL: WITH top_campaigns AS (SELECT campaign_name, store_name, SUM(COALESCE(revenue_d0, 0) - COALESCE(cost, 0)) AS total_profit FROM public.ai_roas WHERE LOWER(app_name) LIKE '%amaze%' AND install_date >= CURRENT_DATE - INTERVAL '3 days' GROUP BY campaign_name, store_name ORDER BY total_profit DESC LIMIT 5) SELECT install_date, store_name, campaign_name, SUM(COALESCE(revenue_d0, 0) - COALESCE(cost, 0)) AS daily_profit FROM public.ai_roas WHERE (campaign_name, store_name) IN (SELECT campaign_name, store_name FROM top_campaigns) AND install_date >= CURRENT_DATE - INTERVAL '3 days' GROUP BY install_date, store_name, campaign_name ORDER BY install_date, daily_profit DESC;
+SQL Validation
+What is the daily profit D0 breakdown for the top 5 campaigns per store for the app AMAZE! over the last 3 days?: FAIL
+The query is selecting the top 5 campaigns based on total profit across all stores, instead of the top 5 campaigns *per store*. The second query is also not filtering for the app AMAZE!. The top campaigns must be selected in the subquery, and the rest of the filtering should be done using the results of the subquery, as in the example provided in the prompt.
+################################################################################
+31 - Are the SKAN campaigns for evolving bombs profitable?
+Rephrased as: Are the campaigns with 'SKAN' in their campaign name profitable for the app Evolving Bombs!?
+Ref Data: ,campaign_name,predicted_profit_utd,predicted_rev_utd,predicted_roas_utd,total_cost,total_installs,total_rev_utd
+0,Evolving Bombs SKAN ROAS iOS__US 2025,-763.15,5534.48,87.9,6297.63,1805,3662.32
+1,Evolving Bombs SKAN ROAS iOS__WW 2025,-8.42,3006.91,99.7,3015.33,4143,1942.65
+2,Evolving Bombs iOS SKAN__US,-412.26,1001.06,70.8,1413.32,2207,622.94
+3,Evolving Bombs IOS SKAN ADC CostCap,0.16,0.16,,0.0,1,0.08
+4,Evolving Bombs ROAS IOS SKAN__WW,1.11,1.11,,0.0,5,0.54
+5,Evolving Bombs iOS SKAN__Tier1,0.0,0.0,,0.0,0,0.0
+6,Evolving Bombs SKAN ROAS iOS__US NEW,0.44,0.44,,0.0,1,0.29
+7,Evolving Bombs iOS SKAN__WW,19.71,19.71,,0.0,7,8.16
+
+Data: ,campaign_name,profit
+0,Evolving Bombs ROAS IOS SKAN__WW,8.90206997449766
+1,Evolving Bombs IOS SKAN ADC CostCap,1.27871699276709
+2,Evolving Bombs ROAS IOS SKAN NEW__WW,0.687050022531574
+3,Evolving Bombs IOS CPI US - non SKAN,0.553799648735859
+4,Evolving Bombs IOS CPI SKAN (7 day click)__US,0.371547119995409
+5,Evolving Bombs SKAN ROAS iOS__Tier1,0.273384085706486
+6,Evolving Bombs ROAS IOS SKAN__Tier1,0.121272390468774
+7,Evolving Bombs IOS Purchase US D7 - non SKAN,0.0380094638967971
+8,Evolving Bombs IOS CPI SKAN__US,0.0322890560963024
+9,Evolving Bombs IOS ROAS US - non SKAN purchase,0.00241128182671408
+
+Comparison: FAIL
+Ref SQL: SELECT campaign_name, 
+        SUM(COALESCE(installs, 0)) as total_installs,
+        ROUND(SUM(COALESCE(cost, 0)), 2) as total_cost,
+        ROUND(SUM(COALESCE(revenue_utd, 0)), 2) as total_rev_utd,
+        ROUND(SUM(COALESCE(predicted_revenue_utd, 0)), 2) as predicted_rev_utd,
+        ROUND(SUM(COALESCE(predicted_revenue_utd, 0)) - SUM(COALESCE(cost, 0)), 2) as predicted_profit_utd,
+        ROUND(SUM(COALESCE(predicted_revenue_utd, 0)) / NULLIF(SUM(COALESCE(cost, 0)), 0) * 100, 1) as predicted_roas_utd
+FROM public.ai_roas
+WHERE LOWER(app_name) LIKE '%evolving bombs%'
+AND LOWER(campaign_name) LIKE '%skan%'   AND LOWER(campaign_name) NOT LIKE '%non skan%'   AND LOWER(campaign_name) != 'na'
+AND install_date >= CURRENT_DATE - INTERVAL '7 days'
+GROUP BY campaign_name
+ORDER BY total_cost DESC
+SQL: SELECT campaign_name, SUM(COALESCE(revenue_utd, 0) - COALESCE(cost, 0)) AS profit 
+FROM public.ai_roas 
+WHERE LOWER(app_name) LIKE '%evolving bombs%' 
+AND LOWER(campaign_name) LIKE '%skan%' 
+GROUP BY campaign_name 
+HAVING profit > 0 
+ORDER BY profit DESC;
+SQL Validation
+Are the campaigns with 'SKAN' in their campaign name profitable for the app Evolving Bombs!?: PASS
+
+################################################################################

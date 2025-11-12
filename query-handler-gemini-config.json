@@ -1,0 +1,8 @@
+{
+  "model_name": "gemini-2.0-flash-exp",
+  "temperature": 0.5,
+  "top_p": 0.95,
+  "top_k": 40,
+  "max_output_tokens": 8192,
+  "response_schema_properties": ["error", "sql_query", "rephrased_question"]
+}

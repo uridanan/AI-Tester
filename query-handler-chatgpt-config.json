@@ -1,0 +1,8 @@
+{
+  "model_name": "gpt-4o",
+  "temperature": 0.1,
+  "top_p": 0.95,
+  "top_k": 40,
+  "max_output_tokens": 8192,
+  "response_schema_properties": ["error", "sql_query", "rephrased_question"]
+}
